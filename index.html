@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KindLedger — Transparent Donation & Relief Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Thank You Banner (shown after donation) -->
+  <div id="thankyou-banner" class="thankyou-banner hidden" role="status">
+    <div class="container banner-inner">
+      <div class="banner-message">
+        <span class="badge-heart">&#10084;</span>
+        <span id="banner-text">Thank you for donating!</span>
+      </div>
+      <button id="close-banner-btn" class="btn-icon" aria-label="Dismiss banner">&times;</button>
+    </div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <div class="brand">
+        <div class="brand-logo">KL</div>
+        <div>
+          <div class="brand-title">KindLedger</div>
+          <div class="brand-sub">Transparent Aid &amp; Relief</div>
+        </div>
+      </div>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <button class="nav-tab active" data-tab="overview">Overview</button>
+        <button class="nav-tab" data-tab="centers">Care Centers</button>
+        <button class="nav-tab" data-tab="map">Charity Map</button>
+        <button class="nav-tab" data-tab="volunteer">Volunteer</button>
+        <button class="nav-tab" data-tab="portfolio">Portfolio &amp; Rewards</button>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="points-box">
+          <span class="points-label">Impact Pts</span>
+          <strong id="nav-points" class="mono">0</strong>
+        </div>
+        <button id="open-donate-btn" class="btn btn-rose">Donate Now</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- TAB 1: OVERVIEW -->
+    <section id="view-overview" class="tab-view active">
+      <div class="hero-grid">
+        <div class="card hero-card bg-sky">
+          <p class="eyebrow">Real-Time Humanitarian &amp; Care Ledger</p>
+          <h1>Track Every Donation From Payment to Verified Delivery.</h1>
+          <p class="hero-desc">
+            Support old age homes, orphanages, special children homes, rehabilitation centers, local food banks, and disaster &amp; epidemic relief with full transparency and donor impact rewards.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-rose" onclick="openDonateModal()">Make a Donation</button>
+            <button class="btn btn-indigo" onclick="switchTab('map')">Explore Local Map</button>
+          </div>
+        </div>
+
+        <div class="card summary-card bg-mint">
+          <h3>How Rewards Work</h3>
+          <ul class="summary-list">
+            <li><strong>10 Impact Points</strong> earned per $1 donated</li>
+            <li><strong>100% Zero-Fee</strong> direct allocation to verified centers</li>
+            <li><strong>4-Stage Tracking</strong> from payment to on-site audit</li>
+            <li><strong>Redeem Vouchers</strong> for meals, trees &amp; partner perks</li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="kpi-grid" class="kpi-grid"></div>
+
+      <div class="section-header">
+        <div>
+          <h2>Donations by Category</h2>
+          <p class="muted">Live count of donations and total funds contributed across every cause.</p>
+        </div>
+      </div>
+      <div id="category-grid" class="cards-grid-3"></div>
+
+      <div class="section-header">
+        <div>
+          <h2>Real-Time Disaster &amp; Epidemic Urgent Needs</h2>
+          <p class="muted">Live emergency supply shortages in affected regions.</p>
+        </div>
+        <button id="simulate-update-btn" class="btn btn-amber">Simulate Live Field Update</button>
+      </div>
+      <div id="urgent-needs-list" class="cards-grid-2"></div>
+
+      <div class="card places-section bg-violet">
+        <div class="section-header compact">
+          <div>
+            <h2>Places You Can Donate</h2>
+            <p class="muted">Verified local and regional institutions accepting monetary &amp; supply contributions.</p>
+          </div>
+        </div>
+        <div id="places-grid" class="cards-grid-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CARE CENTERS & TRANSPARENT LEDGER -->
+    <section id="view-centers" class="tab-view">
+      <div class="card page-banner bg-teal">
+        <div>
+          <h2>Care Centers &amp; Transparent Tracking</h2>
+          <p class="muted">Old age homes, orphanages, special children homes, and rehabilitation centers with audited fund splits.</p>
+        </div>
+        <div id="center-filters" class="filter-group"></div>
+      </div>
+
+      <div id="centers-grid" class="cards-grid-2"></div>
+
+      <div class="card ledger-card">
+        <div class="section-header compact bg-indigo ledger-head">
+          <div>
+            <h3>4-Stage Contribution Ledger</h3>
+            <p class="muted">Click any contribution row to inspect verification &amp; field audit stages.</p>
+          </div>
+          <input id="ledger-search" type="search" class="input" placeholder="Search receipt ID, donor, or center..." />
+        </div>
+        <div class="table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Receipt ID</th>
+                <th>Donor</th>
+                <th>Category &amp; Center</th>
+                <th>Payment</th>
+                <th>Amount</th>
+                <th>Stage</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: INTERACTIVE MAP -->
+    <section id="view-map" class="tab-view">
+      <div class="card page-banner bg-mint">
+        <div>
+          <h2>Local Charitable Organizations &amp; Food Banks Map</h2>
+          <p class="muted">Find verified drop-off hubs, shelters, care homes, and community kitchens near you.</p>
+        </div>
+        <div class="map-controls">
+          <input id="map-search" type="search" class="input" placeholder="Search food bank, orphanage, clinic..." />
+          <button id="map-search-btn" class="btn btn-indigo">Filter Map</button>
+          <button id="use-location-btn" class="btn btn-amber">Use My Location</button>
+        </div>
+      </div>
+
+      <div id="map-filters" class="filter-group mb-16"></div>
+
+      <div class="map-layout">
+        <div class="card map-box">
+          <div id="map-canvas"></div>
+        </div>
+        <div class="card map-sidebar">
+          <h3>Verified Local Places</h3>
+          <div id="map-places-list" class="places-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: VOLUNTEER REGISTRATION -->
+    <section id="view-volunteer" class="tab-view">
+      <div class="card page-banner bg-amber">
+        <div>
+          <h2>Volunteer Relief Deployment</h2>
+          <p class="muted">Join medical aid teams, food bank logistics, and disaster response crews.</p>
+        </div>
+      </div>
+
+      <div class="volunteer-layout">
+        <div>
+          <h3 class="mb-12">Active Relief Missions</h3>
+          <div id="missions-list" class="stack"></div>
+
+          <h3 class="mt-24 mb-12">Registered Volunteers</h3>
+          <div id="volunteers-list" class="stack"></div>
+        </div>
+
+        <div class="card">
+          <div class="form-head bg-indigo">
+            <h3>Register as a Relief Volunteer</h3>
+            <p class="muted">Earn +150 Impact Points upon registration.</p>
+          </div>
+          <form id="volunteer-form" class="form-body">
+            <label>
+              Full Name
+              <input id="vol-name" type="text" class="input" required placeholder="e.g., Priya Sharma" />
+            </label>
+            <label>
+              Email Address
+              <input id="vol-email" type="email" class="input" required placeholder="you@example.com" />
+            </label>
+            <label>
+              City / Region
+              <input id="vol-city" type="text" class="input" required placeholder="e.g., Seattle, WA" />
+            </label>
+            <label>
+              Preferred Mission
+              <select id="vol-mission" class="input"></select>
+            </label>
+            <div>
+              <span class="field-label">Select Skills</span>
+              <div id="vol-skills" class="skill-group"></div>
+            </div>
+            <label>
+              Availability
+              <select id="vol-availability" class="input">
+                <option value="Weekends">Weekends</option>
+                <option value="Weekdays">Weekdays</option>
+                <option value="Emergency On-Call (24/7)">Emergency On-Call (24/7)</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-rose full-width">Confirm Volunteer Registration</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PORTFOLIO, PAYMENT OPTIONS & REWARDS -->
+    <section id="view-portfolio" class="tab-view">
+      <div id="portfolio-summary" class="card page-banner bg-violet"></div>
+
+      <div class="portfolio-grid">
+        <div class="card p-20">
+          <h3>Supported Payment Options</h3>
+          <p class="muted mb-12">Click to set your default zero-fee payment method.</p>
+          <div id="payment-options-list" class="stack"></div>
+        </div>
+
+        <div class="card p-20">
+          <h3>Donor Rewards Store</h3>
+          <p class="muted mb-12">Redeem Impact Points earned from your donations &amp; volunteering.</p>
+          <div id="rewards-grid" class="cards-grid-2"></div>
+        </div>
+      </div>
+
+      <div class="card p-20 mt-20">
+        <h3>Claimed Rewards &amp; Vouchers</h3>
+        <div id="claimed-rewards-list" class="claimed-list mt-12"></div>
+      </div>
+
+      <div class="card ledger-card mt-20">
+        <div class="section-header compact bg-teal ledger-head">
+          <h3>Your Donation History</h3>
+        </div>
+        <div class="table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Receipt</th>
+                <th>Category</th>
+                <th>Center / Cause</th>
+                <th>Method</th>
+                <th>Amount</th>
+                <th>Points</th>
+              </tr>
+            </thead>
+            <tbody id="my-donations-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>KindLedger — Transparent Donations, Local Charity Map &amp; Relief Tracker</span>
+      <span>100% Direct Allocation · Real-Time Audit Ledger</span>
+    </div>
+  </footer>
+
+  <!-- DONATION MODAL -->
+  <div id="donate-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <!-- Form State -->
+      <div id="donate-form-view">
+        <div class="modal-head bg-indigo">
+          <div>
+            <h3 id="modal-title">Make a Verified Donation</h3>
+            <p class="muted">100% tracked in the 4-stage transparent ledger.</p>
+          </div>
+          <button id="close-modal-btn" class="btn-icon" aria-label="Close modal">&times;</button>
+        </div>
+        <form id="donate-form" class="form-body">
+          <label>
+            Cause Category
+            <select id="don-category" class="input"></select>
+          </label>
+          <label>
+            Destination Center / Program
+            <select id="don-center" class="input"></select>
+          </label>
+          <div>
+            <span class="field-label">Quick Amount (USD)</span>
+            <div class="preset-row">
+              <button type="button" class="preset-btn" data-amount="15">$15</button>
+              <button type="button" class="preset-btn active" data-amount="50">$50</button>
+              <button type="button" class="preset-btn" data-amount="100">$100</button>
+              <button type="button" class="preset-btn" data-amount="250">$250</button>
+            </div>
+            <input id="don-amount" type="number" min="1" step="1" value="50" class="input mt-8" required />
+          </div>
+          <label>
+            Payment Option (Zero Platform Fee)
+            <select id="don-payment" class="input"></select>
+          </label>
+          <label>
+            Dedication / Note (Optional)
+            <input id="don-note" type="text" class="input" placeholder="e.g., For winter meals and blankets" />
+          </label>
+          <div id="points-preview" class="preview-box bg-amber">
+            You will earn <strong>+500 Impact Points</strong> with this donation.
+          </div>
+          <button type="submit" class="btn btn-rose full-width">Complete Donation</button>
+        </form>
+      </div>
+
+      <!-- Post-Donation Thank You State -->
+      <div id="donate-thankyou-view" class="hidden">
+        <div class="modal-head bg-mint">
+          <div>
+            <h3>Donation Confirmed</h3>
+            <p class="muted">Added to the transparent audit ledger.</p>
+          </div>
+          <button class="btn-icon" onclick="closeDonateModal()" aria-label="Close modal">&times;</button>
+        </div>
+        <div class="thankyou-body">
+          <div class="thankyou-hero bg-rose-light">
+            <div class="heart-circle">&#10084;</div>
+            <h2>Thank You for Donating!</h2>
+            <p id="thankyou-details" class="muted"></p>
+          </div>
+          <div class="thankyou-actions">
+            <button id="donate-again-btn" class="btn btn-teal">Donate Again</button>
+            <button id="view-portfolio-btn" class="btn btn-indigo">View Portfolio &amp; Rewards</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
